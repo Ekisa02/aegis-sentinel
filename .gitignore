@@ -1,0 +1,33 @@
+# Binaries
+bin/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Build and debug
+build/
+dist/
+.DS_Store
+.idea/
+.vscode/
+*.out
+.coverage/
+
+# Go modules
+vendor/
+
+# Logs
+logs/
+*.log
+
+# Env
+.env
+.env.local
+
+# Databases
+*.db
+*.sqlite
+
+# OS
+Thumbs.db

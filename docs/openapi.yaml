@@ -1,0 +1,147 @@
+openapi: 3.0.3
+info:
+  title: Aegis Sentinel API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/events:
+    post:
+      summary: Ingest network events
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  properties:
+                    batch:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/NetworkEventIn'
+                - $ref: '#/components/schemas/NetworkEventIn'
+      responses:
+        '200':
+          description: Ingest result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  saved: { type: integer }
+                  alerts: { type: integer }
+                  latency_ms: { type: integer }
+  /api/v1/events:
+    get:
+      summary: List events
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: anomalous
+          schema: { type: boolean }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 100 }
+      responses:
+        '200':
+          description: List of events
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/NetworkEvent' }
+  /api/v1/alerts:
+    get:
+      summary: List alerts
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [open, ack, resolved] }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 100 }
+      responses:
+        '200':
+          description: List of alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Alert' }
+  /api/v1/alerts/{id}:
+    patch:
+      summary: Update alert status
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [open, ack, resolved] }
+      responses:
+        '200': { description: Updated }
+  /api/v1/stream/alerts:
+    get:
+      summary: Stream alerts via SSE
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: text/event-stream
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  schemas:
+    NetworkEventIn:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        src_ip: { type: string }
+        dst_ip: { type: string }
+        src_port: { type: integer }
+        dst_port: { type: integer }
+        protocol: { type: string }
+        bytes_in: { type: integer }
+        bytes_out: { type: integer }
+        packets: { type: integer }
+        duration_ms: { type: integer }
+        flags: { type: string }
+    NetworkEvent:
+      allOf:
+        - $ref: '#/components/schemas/NetworkEventIn'
+        - type: object
+          properties:
+            id: { type: integer }
+            created_at: { type: string, format: date-time }
+            updated_at: { type: string, format: date-time }
+            score: { type: number }
+            is_anomalous: { type: boolean }
+    Alert:
+      type: object
+      properties:
+        id: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        event_id: { type: integer }
+        score: { type: number }
+        level: { type: string, enum: [info, warn, critical] }
+        summary: { type: string }
+        details: { type: string }
+        status: { type: string, enum: [open, ack, resolved] }
